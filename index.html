@@ -132,7 +132,7 @@
             <button class="btn-stats" onclick="showProgressOverview()" style="background:#e67e22;">📋 進度掌握</button>
         </div>
         <div style="margin-top:8px; font-size:12px; color:#666; text-align:center;">
-            <span id="cloudStatus">☁️ 雲端：未連線</span> <span style="font-size:.75rem;color:#1abc9c;">🔒 App Check</span>
+            <span id="cloudStatus">☁️ 雲端：未連線</span> <span style="font-size:.75rem;color:#1abc9c;">🔥 Firebase RTDB</span>
         </div>
     </header>
 
@@ -192,65 +192,7 @@
     </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "firebase/app": "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js",
-    "firebase/app-check": "https://www.gstatic.com/firebasejs/11.0.0/firebase-app-check.js"
-  }
-}
-</script>
-<script type="module">
-import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider, getToken } from "firebase/app-check";
 
-// ===== Firebase App Check 設定 =====
-// 注意：此 site key 為「reCAPTCHA v3（傳統版）」，必須使用 ReCaptchaV3Provider。
-// 之前誤用 ReCaptchaEnterpriseProvider，導致 token 交換被 Firebase 403 拒絕，
-// Firebase SDK 進入 24 小時退避（throttled），頁面恆顯示「連線失敗」。
-const firebaseConfig = {
-  apiKey: ***REDACTED***"AIzaSyB7grBE6FaFKd2TfzJ-A4pbwmFEc5ZXJMs",
-  authDomain: "course-81bea.firebaseapp.com",
-  databaseURL: "https://course-81bea-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "course-81bea",
-  appId: "1:785857123802:web:48aff6b7955b992892dce3",
-};
-const RECAPTCHA_SITE_KEY = "6LcBKO4tAAAAAGEpmMOx-0Y_FHru8UidLZJ_fxW4";
-let appCheckReady = false;
-
-try {
-  const app = initializeApp(firebaseConfig);
-  const appCheckInstance = initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
-    isTokenAutoRefreshEnabled: true
-  });
-  window.appCheckInstance = appCheckInstance;
-  getToken(appCheckInstance).then(result => {
-    if (result && result.token) {
-      console.log("App Check 已啟動，權杖長度:", result.token.length);
-      const el = document.getElementById('cloudStatus');
-      if (el && el.textContent.includes('未連線')) {
-        el.textContent = '☁️ 雲端：已啟用 App Check';
-        el.style.color = '#1abc9c';
-      }
-    }
-  }).catch(err => {
-    console.error("App Check 權杖取得失敗:", err);
-    const el = document.getElementById('cloudStatus');
-    if (el) { el.textContent = '☁️ App Check 權杖取得失敗'; el.style.color = '#e74c3c'; }
-  });
-} catch(e) { console.error("Firebase 初始化失敗:", e); }
-
-// 取得 App Check token（給 fetch 用）
-async function getAppCheckToken() {
-  if (!window.appCheckInstance) return null;
-  try {
-    const result = await getToken(window.appCheckInstance);
-    return result ? result.token : null;
-  } catch(e) { console.error('getToken 失敗:', e.message.substring(0, 100)); return null; }
-}
-window.getAppCheckToken = getAppCheckToken;
-</script>
 
 <script>
     const targetMonths = [
@@ -320,10 +262,7 @@ window.getAppCheckToken = getAppCheckToken;
         if (!cloudConfigured()) return null;
         setCloudStatus('☁️ 連線中...', 'busy');
         try {
-            const headers = { 'Content-Type': 'application/json' };
-            const token = await getAppCheckToken();
-            if (token) headers['X-Firebase-AppCheck'] = token;
-            const resp = await fetch(`${CLOUD.baseUrl}/${CLOUD.path}.json`, { cache: 'no-store', headers: headers });
+            const resp = await fetch(`${CLOUD.baseUrl}/${CLOUD.path}.json`, { cache: 'no-store' });
             if (!resp.ok) {
                 setCloudStatus('☁️ 連線失敗', 'error');
                 return null;
@@ -352,12 +291,9 @@ window.getAppCheckToken = getAppCheckToken;
         cloudBusy = true;
         setCloudStatus('☁️ 上傳中...', 'busy');
         try {
-            const pushHeaders = { 'Content-Type': 'application/json' };
-            const token = await getAppCheckToken();
-            if (token) pushHeaders['X-Firebase-AppCheck'] = token;
             const resp = await fetch(`${CLOUD.baseUrl}/${CLOUD.path}.json`, {
                 method: 'PUT',
-                headers: pushHeaders,
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ v: cloudRev, data: scheduleData })
             });
             const t = new Date();
