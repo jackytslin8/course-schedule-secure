@@ -202,11 +202,14 @@
 </script>
 <script type="module">
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaV3Provider, getToken } from "firebase/app-check";
 
-// ===== Firebase App Check 設定（需填入你的值）=====
+// ===== Firebase App Check 設定 =====
+// 注意：此 site key 為「reCAPTCHA v3（傳統版）」，必須使用 ReCaptchaV3Provider。
+// 之前誤用 ReCaptchaEnterpriseProvider，導致 token 交換被 Firebase 403 拒絕，
+// Firebase SDK 進入 24 小時退避（throttled），頁面恆顯示「連線失敗」。
 const firebaseConfig = {
-  apiKey: "AIzaSyB7grBE6FaFKd2TfzJ-A4pbwmFEc5ZXJMs",
+  apiKey: ***REDACTED***"AIzaSyB7grBE6FaFKd2TfzJ-A4pbwmFEc5ZXJMs",
   authDomain: "course-81bea.firebaseapp.com",
   databaseURL: "https://course-81bea-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "course-81bea",
@@ -218,7 +221,7 @@ let appCheckReady = false;
 try {
   const app = initializeApp(firebaseConfig);
   const appCheckInstance = initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+    provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true
   });
   window.appCheckInstance = appCheckInstance;
